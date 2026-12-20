@@ -1,55 +1,183 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Heart, Image as ImageIcon, KeyRound, Mic, Sparkles, Star, Volume2, VolumeX, Video } from "lucide-react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { Volume2, VolumeX, ArrowRight, ArrowLeft, DoorOpen, Camera, Sparkles } from "lucide-react";
 import "./style.css";
 
-const MEDIA = {
-  song: "/media/landing-song.mp3",
-  photos: [1,2,3,4].map((n)=>({src:`/media/memory-${n}.jpg`,caption:["A little moment to keep forever 💗","One of my favourite memories.","Too cute not to remember ✨","More smiles, always."][n-1]})),
-  video: "/media/memory-video.mp4",
-  voice: "/media/voice-note.mp3"
-};
-const clues = [
-  {icon:"🌷",title:"The flower that remembers",question:"Where do all the prettiest memories bloom?",answers:["garden","flower","flowers"],hint:"Think of a place full of petals.",reward:"A little reminder: you make ordinary days feel lovely."},
-  {icon:"🦋",title:"Follow the butterfly",question:"What do butterflies leave behind in a magical garden?",answers:["magic","sparkles","fairy dust","dust"],hint:"Something you cannot hold, but can feel.",reward:"Your laugh is a tiny kind of magic. Never lose it."},
-  {icon:"⭐",title:"A star for Ritu",question:"What shines brightest even on a cloudy day?",answers:["you","ritu","smile","your smile"],hint:"One word. Look in the mirror.",reward:"The world is brighter with you in it. Always."}
-];
-
-
+function makeMaterial(color, roughness=.72, metalness=0) {
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+}
+function box(parent, name, size, position, material, rotation) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+  mesh.name=name; mesh.position.set(...position);
+  if(rotation) mesh.rotation.set(...rotation);
+  mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+}
+function cylinder(parent, name, radiusTop, radiusBottom, height, position, material, rotation=[0,0,0], radial=32) {
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,height,radial),material);
+  mesh.name=name; mesh.position.set(...position); mesh.rotation.set(...rotation);
+  mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
+}
+function sphere(parent, name, radius, position, material, scale=[1,1,1]) {
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,24,16),material);
+  mesh.name=name; mesh.position.set(...position); mesh.scale.set(...scale); mesh.castShadow=true; parent.add(mesh); return mesh;
+}
+function createTrain(scene) {
+  const train=new THREE.Group(); train.name="Hogwarts Express";
+  const iron=makeMaterial("#171b20",.42,.72), iron2=makeMaterial("#303941",.48,.65);
+  const red=makeMaterial("#8f1728",.5,.35), brass=makeMaterial("#b18a43",.34,.72);
+  const glass=new THREE.MeshStandardMaterial({color:"#172b35",roughness:.2,metalness:.25});
+  // Boiler, smokebox and front face. Front points toward negative X.
+  cylinder(train,"boiler",1.02,1.02,5.2,[.25,2.35,0],iron,[0,0,Math.PI/2],48);
+  cylinder(train,"smokebox",1.08,1.08,.48,[-2.48,2.35,0],iron2,[0,0,Math.PI/2],48);
+  cylinder(train,"front smokebox door",.91,.91,.12,[-2.76,2.35,0],iron,[0,0,Math.PI/2],48);
+  cylinder(train,"front brass rim",.98,.98,.1,[-2.84,2.35,0],brass,[0,0,Math.PI/2],48);
+  cylinder(train,"front dark plate",.88,.88,.08,[-2.91,2.35,0],iron,[0,0,Math.PI/2],48);
+  cylinder(train,"chimney",.28,.38,.75,[-1.65,3.5,0],iron2);
+  cylinder(train,"chimney cap",.42,.32,.13,[-1.65,3.9,0],iron);
+  cylinder(train,"steam dome",.42,.52,.42,[-.55,3.28,0],iron2);
+  cylinder(train,"boiler dome",.35,.4,.36,[.8,3.3,0],iron2);
+  box(train,"running board",[6.6,.18,2.65],[.15,1.15,0],iron2);
+  box(train,"red buffer beam",[.25,.55,3.2],[-2.8,.65,0],red);
+  box(train,"front buffer left",[.45,.25,.38],[-3.05,.67,-1.85],iron2);
+  box(train,"front buffer right",[.45,.25,.38],[-3.05,.67,1.85],iron2);
+  cylinder(train,"front lamp",.22,.22,.16,[-3.0,1.18,0],brass,[0,0,Math.PI/2]);
+  sphere(train,"lamp glass",.16,[-3.1,1.18,0],makeMaterial("#f8dca0",.2,.1));
+  // Number plate and name plate
+  box(train,"number plate",[.05,.34,.9],[-2.99,2.38,0],makeMaterial("#18212a"));
+  box(train,"cab",[2.2,2.45,2.45],[3.25,2.45,0],iron2);
+  box(train,"cab roof",[2.55,.2,2.8],[3.25,3.72,0],iron);
+  for(const z of [-.68,.68]) {
+    box(train,"cab window",[.08,.9,.72],[2.12,2.95,z],glass);
+    box(train,"cab window frame",[.12,1.05,.85],[2.1,2.95,z],brass);
+  }
+  // Side running wheels
+  for(const side of [-1,1]) {
+    for(const x of [-1.7,-.15,1.4,3.2]) {
+      cylinder(train,"drive wheel",.68,.68,.16,[x,.83,side*1.42],iron,[Math.PI/2,0,0],32);
+      cylinder(train,"wheel hub",.2,.2,.2,[x,.83,side*1.53],brass,[Math.PI/2,0,0],24);
+    }
+    box(train,"side connecting rod",[3.3,.12,.12],[-.1,.85,side*1.61],brass);
+  }
+  // Tender and carriage behind the locomotive
+  box(train,"coal tender",[3.1,2.15,2.55],[6.2,1.9,0],iron);
+  box(train,"coal load",[2.7,.7,2.25],[6.15,3.0,0],makeMaterial("#101214"));
+  for(const x of [5.2,7.0]) for(const z of [-1.4,1.4]) cylinder(train,"tender wheel",.48,.48,.16,[x,.72,z],iron,[Math.PI/2,0,0]);
+  const carriage=new THREE.Group(); carriage.position.x=8.2; train.add(carriage);
+  box(carriage,"maroon carriage body",[10,3.25,2.8],[5.1,2.25,0],makeMaterial("#3a1720",.58,.25));
+  box(carriage,"carriage roof",[10.2,.22,2.95],[5.1,3.96,0],iron);
+  for(let x=.9;x<9.7;x+=1.35) for(const z of [-1.43,1.43]) {
+    box(carriage,"gold window frame",[.85,1.12,.09],[x,2.55,z],brass);
+    box(carriage,"window glass",[.72,.98,.06],[x,2.55,z*1.035],glass);
+  }
+  for(const x of [2,5,8]) for(const z of [-1.48,1.48]) cylinder(carriage,"carriage wheel",.45,.45,.16,[x,.68,z],iron,[Math.PI/2,0,0]);
+  // Side entrance door, visibly marked as the interaction point.
+  box(carriage,"entrance door",[.9,2.25,.13],[.2,2.3,-1.51],makeMaterial("#4a1d29"));
+  box(carriage,"door glass",[.52,.72,.06],[.2,2.83,-1.6],glass);
+  sphere(carriage,"door handle",.07,[.52,2.2,-1.63],brass);
+  train.position.set(-1.1,0,0); scene.add(train);
+  return train;
+}
+function createPlatform(scene) {
+  const stone=makeMaterial("#776b5b"), stone2=makeMaterial("#4b4b49"), warm=makeMaterial("#d8a75b",.25,.2);
+  box(scene,"platform",[48,.35,10],[3,.1,-7],stone);
+  box(scene,"track bed",[48,.25,6],[3,-.2,2],stone2);
+  for(const z of [.8,2.5]) box(scene,"rail",[48,.16,.18],[3,-.02,z],makeMaterial("#555d62",.3,.8));
+  for(let x=-18;x<26;x+=1.5) box(scene,"rail sleeper",[.28,.18,5],[x,-.18,1.65],makeMaterial("#352b26"));
+  // Hogsmeade station wall, arches and lanterns
+  box(scene,"station wall",[48,6,.7],[3,3,-12.2],makeMaterial("#74634e"));
+  for(let x=-16;x<23;x+=5) {
+    box(scene,"arch pier",[.65,5.7,.9],[x,3,-11.65],makeMaterial("#9a8669"));
+    box(scene,"arch lintel",[4.9,.45,.9],[x+2.4,5.7,-11.65],makeMaterial("#a18b6a"));
+    sphere(scene,"lantern glow",.12,[x+2.3,3.5,-11.05],new THREE.MeshBasicMaterial({color:"#ffce79"}),[1,1,1]);
+    const light=new THREE.PointLight("#ffbe68",3,7); light.position.set(x+2.3,3.5,-10.8); scene.add(light);
+  }
+  // Platform lamps and signage
+  for(const x of [-14,-5,5,15]) {
+    cylinder(scene,"lamp post",.07,.09,3.3,[x,1.8,-4.5],makeMaterial("#242a2c",.35,.65));
+    sphere(scene,"lamp",.23,[x,3.55,-4.5],warm);
+    const l=new THREE.PointLight("#ffc879",1.8,9); l.position.set(x,3.6,-4.5); scene.add(l);
+  }
+  box(scene,"Hogsmeade sign",[3.3,1.1,.15],[-12,4.5,-11.65],makeMaterial("#6b2024"));
+  box(scene,"far landscape",[70,18,.3],[3,8,-25],makeMaterial("#172733"));
+  // Snowy night lighting
+  scene.background=new THREE.Color("#071421");
+  scene.fog=new THREE.Fog("#071421",34,78);
+}
+function createInterior(scene) {
+  const wood=makeMaterial("#321a1c"), panel=makeMaterial("#51252a"), leather=makeMaterial("#4a2028"), gold=makeMaterial("#b18a4d",.38,.65), glass=new THREE.MeshStandardMaterial({color:"#182e38",roughness:.2});
+  box(scene,"floor",[10,.18,5],[0,0,0],makeMaterial("#2a1718"));
+  box(scene,"ceiling",[10,.18,5],[0,3.4,0],wood);
+  box(scene,"back wall",[10,3.4,.18],[0,1.7,-2.5],wood);
+  box(scene,"front wall",[10,3.4,.18],[0,1.7,2.5],wood);
+  for(const x of [-4.7,4.7]) box(scene,"end wall",[.18,3.4,5],[x,1.7,0],wood);
+  for(const z of [-1.65,1.65]) {
+    box(scene,"sofa base",[8.6,.3,1.15],[0,.55,z],panel);
+    box(scene,"plush burgundy seat",[8.2,.35,1.1],[0,.86,z],leather);
+    box(scene,"sofa back",[8.5,1.25,.25],[0,1.55,z*1.23],panel);
+    box(scene,"gold seat rail",[8.6,.07,.08],[0,1.1,z*1.3],gold);
+  }
+  for(const x of [-3.5,-1.2,1.2,3.5]) {
+    box(scene,"window frame",[1.3,1.25,.12],[x,2.2,-2.38],gold);
+    box(scene,"window glass",[1.1,1.05,.06],[x,2.2,-2.3],glass);
+    box(scene,"window frame",[1.3,1.25,.12],[x,2.2,2.38],gold);
+    box(scene,"window glass",[1.1,1.05,.06],[x,2.2,2.3],glass);
+  }
+  // Interactive memory frames on compartment wall
+  for(let i=0;i<3;i++) {
+    const frame=box(scene,"memory frame "+(i+1),[.85,.95,.12],[-2.7+i*2.7,2.1,-2.25],gold);
+    frame.userData.memory=i+1;
+    box(scene,"memory canvas "+(i+1),[.7,.8,.05],[-2.7+i*2.7,2.1,-2.16],makeMaterial(["#8c6570","#526d78","#9a8057"][i]));
+  }
+  const lamp=new THREE.PointLight("#ffc783",3,9); lamp.position.set(0,3,0); scene.add(lamp);
+  scene.background=new THREE.Color("#090d13"); scene.fog=new THREE.Fog("#090d13",12,28);
+}
+function ThreeExperience({inside,onEnter,onMemory}) {
+  const host=useRef(null), engine=useRef(null), [ready,setReady]=useState(false);
+  useEffect(()=>{
+    const el=host.current; if(!el)return;
+    const scene=new THREE.Scene(); const camera=new THREE.PerspectiveCamera(48,el.clientWidth/el.clientHeight,.1,150);
+    camera.position.set(-12,7.2,13);
+    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7)); renderer.setSize(el.clientWidth,el.clientHeight);
+    renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
+    el.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight("#b7d1e2","#1b1820",2.0));
+    const moon=new THREE.DirectionalLight("#d3e5f0",2.8); moon.position.set(-8,14,8); moon.castShadow=true; scene.add(moon);
+    createPlatform(scene); const train=createTrain(scene);
+    const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=.055;
+    controls.target.set(2,1.7,-1); controls.minDistance=7; controls.maxDistance=32; controls.maxPolarAngle=Math.PI*.49;
+    engine.current={scene,camera,renderer,controls,train,inside:false};
+    let frame; const render=()=>{frame=requestAnimationFrame(render);controls.update();renderer.render(scene,camera)}; render(); setReady(true);
+    const resize=()=>{camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();renderer.setSize(el.clientWidth,el.clientHeight)};
+    window.addEventListener("resize",resize);
+    return()=>{cancelAnimationFrame(frame);window.removeEventListener("resize",resize);controls.dispose();renderer.dispose();el.removeChild(renderer.domElement);};
+  },[]);
+  useEffect(()=>{
+    const e=engine.current;if(!e)return;
+    if(inside&&!e.inside){
+      e.scene.clear(); e.scene.background=null;
+      e.scene.add(new THREE.HemisphereLight("#e9c9a6","#21141a",2.2));
+      const warm=new THREE.PointLight("#ffbd7a",4,12);warm.position.set(0,3,0);e.scene.add(warm);
+      createInterior(e.scene);e.camera.position.set(0,1.75,1.6);e.controls.target.set(0,1.8,-2);e.controls.minDistance=.8;e.controls.maxDistance=5;e.controls.maxPolarAngle=Math.PI*.82;e.controls.minPolarAngle=.22;e.controls.update();e.inside=true;
+    } else if(!inside&&e.inside) window.location.reload();
+  },[inside]);
+  const forward=()=>{const e=engine.current;if(!e)return;e.controls.enabled=false;const from=e.camera.position.clone(),to=new THREE.Vector3(-1.5,2.6,-2.7),start=performance.now();const animate=(now)=>{const t=Math.min((now-start)/1250,1),s=t*t*(3-2*t);e.camera.position.lerpVectors(from,to,s);e.controls.target.set(2,1.8,-2);e.controls.update();if(t<1)requestAnimationFrame(animate);else{e.controls.enabled=true;onEnter()}};requestAnimationFrame(animate)};
+  return <div className="three-wrap"><div className="three-canvas" ref={host}/>{!inside&&<div className="scene-hint"><span>DRAG TO LOOK AROUND</span><span>SCROLL TO ZOOM</span></div>}{inside&&<div className="memory-hotspots"><button onClick={()=>onMemory("photos")}>✦ Memory frames</button><button onClick={()=>onMemory("letter")}>✉ Birthday letter</button></div>}</div>;
+}
 function App(){
-  const [stage,setStage]=useState("welcome"),[musicOn,setMusicOn]=useState(false),[clueIndex,setClueIndex]=useState(0),[answer,setAnswer]=useState(""),[message,setMessage]=useState(""),[found,setFound]=useState([]),[photoIndex,setPhotoIndex]=useState(0),[showHint,setShowHint]=useState(false);
-  const audio=useMemo(()=>new Audio(MEDIA.song),[]);
-  useEffect(()=>{audio.loop=true;audio.volume=.42;return()=>{audio.pause();audio.src=""}},[audio]);
-  const toggleMusic=async()=>{if(musicOn){audio.pause();setMusicOn(false);return}try{await audio.play();setMusicOn(true)}catch{setMessage("Add your song at public/media/landing-song.mp3, then tap play again.")}};
-  const go=(s)=>{setMessage("");setStage(s);window.scrollTo({top:0,behavior:"smooth"})};
-  const submit=(e)=>{e.preventDefault();if(clues[clueIndex].answers.includes(answer.trim().toLowerCase())){setFound(v=>v.includes(clueIndex)?v:[...v,clueIndex]);setMessage("That's it! A little treasure is yours. ✨")}else setMessage("Not quite, fairy explorer. Try once more! 💗")};
-  const nextClue=()=>{if(clueIndex<clues.length-1){setClueIndex(v=>v+1);setAnswer("");setMessage("");setShowHint(false)}else go("memories")};
-  return <div className="app-shell"><div className="ambient ambient-one"/><div className="ambient ambient-two"/><div className="snow-layer" aria-hidden="true">{Array.from({length:90},(_,i)=><span key={i} style={{"--left":`${(i*37)%100}%`,"--delay":`${(i%17)*-1.3}s`,"--duration":`${9+(i%9)}s`,"--size":`${2+(i%4)}px`,"--drift":`${(i%2?1:-1)*(15+(i%6)*9)}px`}}/>)}</div><div className="sparkle-field">{Array.from({length:24},(_,i)=><span key={i} style={{"--i":i}}>{i%3===0?"✦":i%3===1?"·":"✧"}</span>)}</div>
-    <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();go("welcome")}}><span>✿</span> a little world for Ritu</a><button className="sound-button" onClick={toggleMusic}>{musicOn?<Volume2 size={16}/>:<VolumeX size={16}/>} {musicOn?"Music on":"Play music"}</button></header>
-    <main><AnimatePresence mode="wait">
-      {stage==="welcome"&&<Welcome key="welcome" start={()=>go("map")} music={toggleMusic}/>}
-      {stage==="map"&&<MapScreen key="map" found={found} select={go}/>}
-      {stage==="hunt"&&<Hunt key="hunt" index={clueIndex} answer={answer} setAnswer={setAnswer} message={message} submit={submit} next={nextClue} found={found} hint={showHint} setHint={setShowHint}/>}
-      {stage==="memories"&&<Memories key="memories" index={photoIndex} setIndex={setPhotoIndex} next={()=>go("video")}/>}
-      {stage==="video"&&<MediaScreen key="video" type="video" next={()=>go("voice")}/>}
-      {stage==="voice"&&<MediaScreen key="voice" type="voice" next={()=>go("treasure")}/>}
-      {stage==="treasure"&&<Treasure key="treasure" next={()=>go("letter")}/>}
-      {stage==="letter"&&<Letter key="letter" next={()=>go("final")}/>}
-      {stage==="final"&&<Finale key="final" replay={()=>{setClueIndex(0);setFound([]);setAnswer("");go("welcome")}}/>}
-    </AnimatePresence></main>
-    <footer>✦ &nbsp; a tiny universe, made especially for you &nbsp; ✦</footer>
+  const [inside,setInside]=useState(false),[music,setMusic]=useState(false),[muted,setMuted]=useState(false),[notice,setNotice]=useState("");
+  const audio=useRef(null);
+  useEffect(()=>{audio.current=new Audio("/media/landing-song.mp3");audio.current.loop=true;audio.current.volume=.38;return()=>audio.current?.pause()},[]);
+  const toggleMusic=async()=>{if(!audio.current)return;try{if(music){audio.current.pause();setMusic(false)}else{await audio.current.play();setMusic(true)}}catch{setNotice("Add your song at public/media/landing-song.mp3 to enable music.")}};
+  const enter=()=>{setInside(true);setNotice("Welcome aboard, Ritu.");};
+  return <div className="railway-app">
+    <header className="rail-header"><div className="rail-brand"><span>✦</span> HOGWARTS EXPRESS <small> A BIRTHDAY JOURNEY FOR RITU</small></div><button className="music-control" onClick={toggleMusic}>{music?<Volume2 size={16}/>:<VolumeX size={16}/>} {music?"Music on":"Play music"}</button></header>
+    <main className="rail-main"><ThreeExperience inside={inside} onEnter={enter} onMemory={(kind)=>setNotice(kind==="photos"?"Memories will live in these frames.":"The birthday letter will be placed here.")}/>
+      {!inside?<section className="platform-overlay"><div className="platform-copy"><div className="rail-kicker">PLATFORM 9¾ · HOGSMEADE STATION</div><h1>The train is<br/><em>waiting for you.</em></h1><p>A little journey, a thousand memories, and a birthday surprise waiting aboard.</p><button className="rail-cta" onClick={()=>{const e=document.querySelector(".three-canvas");if(e)e.scrollIntoView({behavior:"smooth"})}}>Move towards the train <ArrowRight size={17}/></button><div className="platform-note">Explore the locomotive by dragging. Then step aboard.</div></div><div className="enter-panel"><span className="door-icon"><DoorOpen/></span><div><b>YOUR CARRIAGE AWAITS</b><small>When you're ready, enter the train.</small></div><button onClick={enter}>Enter the train <ArrowRight size={16}/></button></div></section>:<section className="inside-overlay"><div className="rail-kicker">ABOARD THE HOGWARTS EXPRESS</div><h1>Make yourself<br/><em>at home, Ritu.</em></h1><p>Look around the compartment. Your memories are waiting to be discovered.</p><button className="rail-cta" onClick={()=>setNotice("The memory gallery will be added to this carriage.")}>Explore the memories <Sparkles size={16}/></button><button className="return-platform" onClick={()=>window.location.reload()}><ArrowLeft size={15}/> Back to platform</button></section>}
+      {notice&&<div className="notice"><span>{notice}</span><button onClick={()=>setNotice("")}>×</button></div>}
+    </main><footer className="rail-footer"><span>✦</span> SOME JOURNEYS ARE MADE OF MAGIC <span>✦</span></footer>
   </div>
 }
-function Scene({children,className=""}){return <motion.section className={"scene "+className} initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} transition={{duration:.5,ease:[.22,1,.36,1]}}>{children}</motion.section>}
-function Eyebrow({children}){return <div className="eyebrow"><span/> {children} <span/></div>}
-function Button({children,onClick}){return <button className="primary-button" onClick={onClick}>{children}<ArrowRight size={17}/></button>}
-function Welcome({start,music}){return <Scene className="welcome"><div className="hero-copy"><Eyebrow>you're invited to something magical</Eyebrow><h1>Once upon a time,<br/><em>there was Ritu.</em></h1><p>A little garden, a few hidden treasures, and a whole lot of love — all waiting for you.</p><div className="hero-buttons"><Button onClick={start}>Enter the enchanted garden</Button><button className="text-button" onClick={music}>♫ Play a little song</button></div><small className="footnote">✧ best explored with sound on</small></div><div className="hero-art"><div className="moon"/><div className="orbit"/><motion.div className="castle-card" animate={{y:[0,-8,0]}} transition={{duration:5,repeat:Infinity}}><div>✦　☾　✧</div><strong>🏰</strong><span>🌷　🌸　🌼</span></motion.div><b className="float-star star1">✧</b><b className="float-star star2">✦</b><b className="float-flower">❀</b><div className="float-note">♡ made for you</div></div><div className="scroll-cue"><ChevronDown size={15}/> a little adventure awaits</div></Scene>}
-function MapScreen({found,select}){const nodes=[["01","The wishing garden","Begin your little quest","🌷","hunt"],["02","The memory meadow","A few moments from the heart","📸","memories"],["03","The final treasure","Something made just for you","🎁","treasure"]];return <Scene><Eyebrow>chapter one · the enchanted garden</Eyebrow><h2 className="section-title">Choose your <em>little adventure</em></h2><p className="section-intro">Three tiny stops, each hiding a piece of your birthday surprise.</p><div className="map-path">{nodes.map((n,i)=><motion.button key={n[0]} className="map-node" whileHover={{y:-5}} onClick={()=>select(n[4])}><div className="node-art">{i===0&&found.length? <Check/>:n[3]}</div><div className="node-info"><small>STOP {n[0]}</small><strong>{n[1]}</strong><span>{n[2]}</span></div><ArrowRight/></motion.button>)}</div><button className="back-link" onClick={()=>select("welcome")}><ArrowLeft size={15}/> Back to the beginning</button></Scene>}
-function Hunt({index,answer,setAnswer,message,submit,next,found,hint,setHint}){const c=clues[index],done=found.includes(index);return <Scene><Eyebrow>chapter one · little riddles</Eyebrow><div className="progress"><span style={{width:((index+1)/3*100)+"%"}}/></div><div className="clue-card"><div className="clue-icon">{c.icon}</div><small>RIDDLE {index+1} OF 3</small><h2>{c.title}</h2><p>{c.question}</p>{!done?<form onSubmit={submit}><input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Your magical answer..."/><button className="primary-button">Unlock the clue <KeyRound size={16}/></button></form>:<div className="reward-box"><Sparkles/><p>{c.reward}</p><Button onClick={next}>{index===2?"Visit the memory meadow":"Next little clue"}</Button></div>}{message&&<p className="feedback">{message}</p>}{!done&&<><button className="hint-button" onClick={()=>setHint(!hint)}>{hint?"Hide hint":"Need a tiny hint?"}</button>{hint&&<p className="hint-text">{c.hint}</p>}</>}</div><button className="back-link" onClick={()=>location.reload()}><ArrowLeft size={15}/> Start over</button></Scene>}
-function Memories({index,setIndex,next}){const p=MEDIA.photos[index];return <Scene><Eyebrow>chapter two · little pieces of forever</Eyebrow><h2 className="section-title">A box full of <em>memories</em></h2><p className="section-intro">Some moments are too lovely to stay in the past.</p><div className="memory-layout"><div className="polaroid"><div className="photo"><img src={p.src} alt="A favourite memory of Ritu" onError={e=>{e.currentTarget.style.display="none";e.currentTarget.nextSibling.style.display="grid"}}/><div className="photo-empty"><ImageIcon size={34}/><span>Add Ritu's photo</span><small>public/media/memory-{index+1}.jpg</small></div></div><p>{p.caption}</p></div><div className="memory-controls"><strong className="memory-count">0{index+1} <i>/ 04</i></strong><p>Little snapshots, big feelings. Each one holds a story worth keeping.</p><div className="dots">{MEDIA.photos.map((_,i)=><button key={i} className={i===index?"active":""} onClick={()=>setIndex(i)}/>)}</div><div className="button-row"><button className="circle-button" onClick={()=>setIndex((index+3)%4)}><ArrowLeft/></button><button className="circle-button" onClick={()=>setIndex((index+1)%4)}><ArrowRight/></button></div></div></div><Button onClick={next}>A little movie awaits</Button></Scene>}
-function MediaScreen({type,next}){const video=type==="video";return <Scene><Eyebrow>{video?"chapter two · the moving memories":"chapter three · a little voice note"}</Eyebrow><h2 className="section-title">{video?<>A moment that <em>moves</em></>:<>A message, <em>from the heart</em></>}</h2><p className="section-intro">{video?"Because some memories deserve a replay.":"Press play whenever you need a reminder that you're loved."}</p>{video?<div className="video-frame"><video controls playsInline preload="metadata" src={MEDIA.video}/><div className="media-label"><Video/> Add memory-video.mp4 to public/media</div></div>:<div className="voice-card"><div className="voice-icon"><Mic/></div><div><strong>A little something for you</strong><span>Your very own birthday voice note</span></div><audio controls src={MEDIA.voice}/></div>}<Button onClick={next}>{video?"One more little surprise":"Find the final treasure"}</Button></Scene>}
-function Treasure({next}){const [open,setOpen]=useState(false);return <Scene><Eyebrow>the final chapter · your treasure</Eyebrow><h2 className="section-title">Something special is <em>waiting</em></h2><p className="section-intro">You followed the sparkles. You found the memories. Now, one last little wish.</p><motion.button className="big-gift" animate={{y:[0,-8,0]}} transition={{duration:3,repeat:Infinity}} onClick={()=>setOpen(true)}><span>🎁</span>✦</motion.button>{open?<div className="reward-box"><Sparkles/><p>A little letter, written just for you.</p><Button onClick={next}>Read your letter</Button></div>:<Button onClick={()=>setOpen(true)}>Open your birthday treasure</Button>}</Scene>}
-function Letter({next}){return <Scene><div className="letter-paper"><div className="letter-flower">✿</div><Eyebrow>a note from someone who loves you</Eyebrow><h2>Dear Ritu,</h2><p>Happy birthday to you! 💗</p><p>I hope this new year brings you a thousand reasons to smile, beautiful surprises in unexpected places, and all the happiness your heart can hold.</p><p>Thank you for being you — for the laughter, the little moments, and all the memories that make life sweeter. No matter how much time passes, I hope you always remember how special you are.</p><p>Keep shining, keep dreaming, and never stop being your wonderfully lovely self.</p><p className="letter-sign">With lots of love,<br/><em>Your favourite person ✨</em></p></div><Button onClick={next}>One last thing...</Button></Scene>}
-function Finale({replay}){return <Scene className="finale"><div className="cake">🎂</div><Eyebrow>and they lived happily ever after...</Eyebrow><h1>Happy Birthday,<br/><em>Ritu!</em></h1><p>May your days be soft, your dreams be big, and your world always feel a little magical.</p><div className="hearts">♡　♡　♡</div><Button onClick={replay}>Visit the enchanted world again</Button></Scene>}
 createRoot(document.getElementById("root")).render(<React.StrictMode><App/></React.StrictMode>);
