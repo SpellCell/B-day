@@ -378,3 +378,85 @@ footer, .scroll-cue { color: #b0c4bc; }
 @media (prefers-reduced-motion: reduce) {
   .fog-bank { animation: none; }
 }
+
+
+/* Volumetric-style cloud fog: distinct rolling billows, not a full-screen haze */
+.fog-layer {
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  isolation: isolate;
+  contain: none;
+}
+.fog-layer::before,
+.fog-layer::after { content: none; }
+.fog-bank {
+  position: absolute;
+  display: block;
+  left: -28vw;
+  width: 156vw;
+  height: 34vh;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse 10% 30% at 7% 65%, rgba(211,229,230,.66) 0%, rgba(172,199,202,.38) 46%, transparent 78%),
+    radial-gradient(ellipse 13% 43% at 19% 47%, rgba(221,235,235,.70) 0%, rgba(173,201,203,.38) 48%, transparent 79%),
+    radial-gradient(ellipse 11% 34% at 31% 63%, rgba(199,221,222,.62) 0%, rgba(158,188,191,.34) 50%, transparent 80%),
+    radial-gradient(ellipse 14% 48% at 44% 43%, rgba(222,235,235,.72) 0%, rgba(175,202,204,.38) 48%, transparent 80%),
+    radial-gradient(ellipse 12% 36% at 57% 62%, rgba(207,226,226,.64) 0%, rgba(159,190,192,.34) 50%, transparent 80%),
+    radial-gradient(ellipse 15% 46% at 70% 44%, rgba(219,233,233,.68) 0%, rgba(170,199,201,.36) 48%, transparent 80%),
+    radial-gradient(ellipse 12% 34% at 84% 62%, rgba(201,221,222,.62) 0%, rgba(157,187,190,.32) 50%, transparent 80%),
+    radial-gradient(ellipse 13% 42% at 96% 46%, rgba(218,232,233,.66) 0%, rgba(170,198,201,.35) 48%, transparent 80%),
+    linear-gradient(180deg, transparent 25%, rgba(176,201,203,.18) 50%, transparent 78%);
+  filter: blur(13px) contrast(1.18);
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.fog-bank::before,
+.fog-bank::after {
+  content: "";
+  position: absolute;
+  inset: 12% -2%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 12% 50%, rgba(222,237,237,.48), transparent 54%),
+    radial-gradient(ellipse at 35% 45%, rgba(188,214,215,.42), transparent 58%),
+    radial-gradient(ellipse at 61% 55%, rgba(220,235,235,.46), transparent 56%),
+    radial-gradient(ellipse at 86% 42%, rgba(183,210,212,.4), transparent 58%);
+  filter: blur(18px);
+}
+.fog-bank::after {
+  inset: 35% 4% -10%;
+  opacity: .7;
+  filter: blur(27px);
+}
+.fog-bank-one { top: 7%; opacity: .50; animation: fog-cloud-drift-a 24s ease-in-out infinite alternate; }
+.fog-bank-two { top: 31%; left: -38vw; height: 38vh; opacity: .62; animation: fog-cloud-drift-b 31s ease-in-out infinite alternate; }
+.fog-bank-three { top: 57%; left: -32vw; height: 42vh; opacity: .72; animation: fog-cloud-drift-c 27s ease-in-out infinite alternate; }
+.fog-bank-four { top: 76%; left: -45vw; height: 35vh; opacity: .42; animation: fog-cloud-drift-d 36s ease-in-out infinite alternate; }
+@keyframes fog-cloud-drift-a {
+  from { transform: translate3d(-15vw, 3vh, 0) scale(.92) rotate(-3deg); }
+  to { transform: translate3d(18vw, -2vh, 0) scale(1.08) rotate(3deg); }
+}
+@keyframes fog-cloud-drift-b {
+  from { transform: translate3d(19vw, -2vh, 0) scale(1.04) rotate(2deg); }
+  to { transform: translate3d(-17vw, 4vh, 0) scale(.94) rotate(-2deg); }
+}
+@keyframes fog-cloud-drift-c {
+  from { transform: translate3d(-17vw, 2vh, 0) scale(.96) rotate(-2deg); }
+  to { transform: translate3d(16vw, -3vh, 0) scale(1.07) rotate(2deg); }
+}
+@keyframes fog-cloud-drift-d {
+  from { transform: translate3d(14vw, -3vh, 0) scale(1.05); }
+  to { transform: translate3d(-19vw, 2vh, 0) scale(.93); }
+}
+@media (max-width: 760px) {
+  .fog-bank { height: 28vh; filter: blur(11px) contrast(1.16); }
+  .fog-bank-one { top: 12%; }
+  .fog-bank-two { top: 34%; }
+  .fog-bank-three { top: 61%; }
+  .fog-bank-four { top: 79%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fog-bank { animation: none; }
+}
