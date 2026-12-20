@@ -554,3 +554,20 @@ footer,.scroll-cue { color:#a8c4c9; }
 @media(max-width:760px) {
   .hero-copy h1,.finale h1 { font-size:clamp(54px,13vw,76px); }
 }
+
+
+/* Foreground passing mist: light, readable and above every page element */
+.cloudscape {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .82;
+  mix-blend-mode: screen;
+}
+.cloudscape canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
