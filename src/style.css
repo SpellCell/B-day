@@ -154,3 +154,164 @@ footer { color: #9eae98; }
 @media (prefers-reduced-motion: reduce) {
   .app-shell::before, .app-shell::after { animation: none; }
 }
+
+
+/* Winter at the enchanted castle — layered fog, drifting snow and gothic type */
+:root {
+  font-family: "IM Fell English", Georgia, serif;
+  color: #e0e7e2;
+  background: #071019;
+  --pink: #a8bac2;
+  --rose: #a9c0c4;
+  --deep: #e3e9e4;
+  --muted: #aab8b7;
+  --line: #34464a;
+}
+html, body { background: #071019; color: #e0e7e2; }
+body {
+  background:
+    radial-gradient(ellipse at 14% 10%, rgba(42,83,76,.48), transparent 44%),
+    radial-gradient(ellipse at 88% 84%, rgba(37,64,75,.42), transparent 42%),
+    linear-gradient(145deg, #050b12 0%, #0b1b20 48%, #071019 100%);
+}
+.app-shell { isolation: isolate; background: transparent; }
+.topbar, footer { position: relative; z-index: 5; }
+.scene { z-index: 4; }
+.sparkle-field { z-index: 3; color: #d8e8e8; opacity: .45; }
+.fog-layer {
+  position: fixed;
+  inset: -18%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: .88;
+}
+.fog-layer::before,
+.fog-layer::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(ellipse 42% 17% at 4% 76%, rgba(202,220,218,.30), transparent 72%),
+    radial-gradient(ellipse 48% 20% at 42% 52%, rgba(184,205,205,.24), transparent 74%),
+    radial-gradient(ellipse 38% 16% at 95% 25%, rgba(215,229,226,.26), transparent 72%),
+    radial-gradient(ellipse 55% 20% at 72% 90%, rgba(160,188,190,.18), transparent 72%);
+  filter: blur(42px);
+  transform: translate3d(-12%, 4%, 0) scale(1.05);
+  animation: winter-fog-sweep 27s ease-in-out infinite alternate;
+}
+.fog-layer::after {
+  opacity: .75;
+  filter: blur(65px);
+  transform: translate3d(12%, -5%, 0) scale(1.2) rotate(180deg);
+  animation: winter-fog-return 39s ease-in-out infinite alternate;
+}
+@keyframes winter-fog-sweep {
+  0% { transform: translate3d(-16%, 7%, 0) scale(1.02) rotate(-4deg); }
+  50% { transform: translate3d(0%, -2%, 0) scale(1.12) rotate(2deg); }
+  100% { transform: translate3d(15%, 5%, 0) scale(1.08) rotate(-2deg); }
+}
+@keyframes winter-fog-return {
+  0% { transform: translate3d(13%, -7%, 0) scale(1.2) rotate(176deg); }
+  100% { transform: translate3d(-15%, 6%, 0) scale(1.32) rotate(188deg); }
+}
+.snow-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snow-layer span {
+  position: absolute;
+  top: -12px;
+  left: var(--left);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: rgba(241,250,255,.92);
+  box-shadow: 0 0 7px rgba(215,239,248,.72);
+  opacity: .2;
+  animation: snow-fall var(--duration) linear var(--delay) infinite;
+}
+.snow-layer span:nth-child(5n) { opacity: .75; filter: blur(.5px); }
+.snow-layer span:nth-child(7n) { opacity: .48; transform: scale(1.7); }
+@keyframes snow-fall {
+  0% { transform: translate3d(0,-5vh,0); }
+  50% { transform: translate3d(var(--drift),52vh,0); }
+  100% { transform: translate3d(calc(var(--drift) * -1),112vh,0); }
+}
+.ambient { opacity: .16; filter: blur(105px); }
+.ambient-one { background: #477d70; }
+.ambient-two { background: #526d80; }
+.brand, .sound-button, .text-button, .back-link, .hint-button { color: #d2e0dd; }
+.brand { font-family: "Cinzel Decorative", serif; letter-spacing: .04em; }
+.brand span { color: #b9d0c7; }
+.sound-button { background: rgba(10,25,29,.8); border-color: #526b6c; }
+.eyebrow { color: #b9d0c9; font-family: "Cinzel Decorative", serif; }
+.eyebrow span { background: #8aa9a2; }
+.hero-copy h1, .finale h1, .section-title, .clue-card h2,
+.node-info strong, .polaroid>p, .memory-count, .voice-card strong,
+.letter-paper h2, .letter-paper p, .reward-box p {
+  font-family: "Cinzel Decorative", "IM Fell English", Georgia, serif;
+}
+.hero-copy h1, .finale h1, .section-title, .clue-card h2 { color: #e8f0e9; }
+.hero-copy h1 em, .section-title em, .finale h1 em, .letter-sign em { color: #b7d1c2; }
+.hero-copy>p, .finale>p, .section-intro, .node-info span, .clue-card>p, .memory-controls>p { color: #bac8c4; }
+.primary-button {
+  color: #071511;
+  background: linear-gradient(120deg, #d4e2d5, #8fae9d);
+  box-shadow: 0 9px 28px rgba(0,0,0,.42);
+  font-family: "Cinzel Decorative", serif;
+}
+.moon { background: radial-gradient(circle, rgba(193,218,215,.24), rgba(76,119,117,.12) 56%, transparent 71%); }
+.orbit { border-color: rgba(187,215,205,.27); }
+.castle-card {
+  background: linear-gradient(155deg, #314b49, #172e30 62%, #0a171e);
+  border-color: rgba(202,224,218,.42);
+  box-shadow: 0 28px 65px rgba(0,0,0,.62), inset 0 0 35px rgba(205,229,226,.10);
+}
+.castle-card strong { filter: grayscale(.8) brightness(.85); }
+.float-star, .float-flower { color: #d4e5df; text-shadow: 0 0 18px rgba(213,239,240,.55); }
+.float-note { background: rgba(9,23,27,.9); border-color: #526b6c; color: #d4e4df; }
+.map-node, .clue-card, .voice-card {
+  color: #e0e7e2;
+  background: rgba(10,25,29,.83);
+  border-color: rgba(157,190,181,.34);
+  box-shadow: 0 15px 42px rgba(0,0,0,.36);
+  backdrop-filter: blur(12px);
+}
+.node-art, .clue-icon, .voice-icon { background: rgba(133,174,160,.18); color: #d2e6dc; }
+.node-info small, .clue-card>small { color: #b4d0c5; }
+.map-node>svg { color: #c5dcd2; }
+.progress { background: #20383a; }
+.progress span { background: #b8d1c4; }
+.clue-card input { color: #e8f0e9; background: #07171b; border-color: #536d6b; }
+.clue-card input::placeholder { color: #93aaa5; }
+.feedback, .hint-text { color: #c4dfd1 !important; }
+.reward-box { background: rgba(118,157,140,.16); color: #d2e5d9; }
+.reward-box p { color: #e1eee6; }
+.polaroid { background: #142528; border-color: #52686a; box-shadow: 0 12px 35px rgba(0,0,0,.5); }
+.photo { background: linear-gradient(145deg, #263e40, #0b1b20); }
+.photo-empty { color: #c2d8d0; }
+.polaroid>p, .memory-count { color: #d6e5dd; }
+.memory-count i, .memory-controls>p { color: #aebfba; }
+.dots button { background: #526d6b; }
+.dots button.active { background: #d5e5dd; }
+.circle-button { background: #102326; border-color: #526d6b; color: #d5e5dd; }
+.video-frame { background: #102326; border-color: #273c3d; box-shadow: 0 15px 40px rgba(0,0,0,.5); }
+.media-label { color: #d1e3db; }
+.voice-card span { color: #b7c8c2; }
+.big-gift { filter: drop-shadow(0 12px 18px rgba(0,0,0,.55)); }
+.letter-paper { color: #26352f; background: linear-gradient(145deg,#e7eee5,#cbdad1); border-color: #9fb4a7; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+.letter-paper .eyebrow { color: #49665a; }
+.letter-paper .eyebrow span { background: #78988a; }
+.letter-paper h2, .letter-paper p { color: #30493d; }
+.letter-flower { color: #557d68; }
+.letter-paper .letter-sign { color: #496b58; }
+.letter-sign em { color: #557e65; }
+.hearts { color: #d0e4d9; }
+footer, .scroll-cue { color: #b0c4bc; }
+@media (prefers-reduced-motion: reduce) {
+  .fog-layer::before, .fog-layer::after, .snow-layer span { animation: none; }
+}
