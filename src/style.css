@@ -315,3 +315,66 @@ footer, .scroll-cue { color: #b0c4bc; }
 @media (prefers-reduced-motion: reduce) {
   .fog-layer::before, .fog-layer::after, .snow-layer span { animation: none; }
 }
+
+
+/* Strong, visible rolling fog banks: kept above the page background, below content */
+.fog-layer {
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  pointer-events: none;
+  contain: strict;
+}
+.fog-bank {
+  position: absolute;
+  display: block;
+  width: 150vw;
+  height: 42vh;
+  left: -25vw;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 50%,
+      rgba(221,238,237,.34) 0%,
+      rgba(191,216,216,.27) 24%,
+      rgba(166,195,197,.16) 48%,
+      rgba(166,195,197,0) 72%);
+  filter: blur(28px);
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.fog-bank-one { top: 8%; animation: fog-bank-one 19s ease-in-out infinite alternate; }
+.fog-bank-two {
+  top: 35%; left: -40vw; height: 38vh; width: 175vw;
+  opacity: .82; filter: blur(38px);
+  animation: fog-bank-two 26s ease-in-out infinite alternate;
+}
+.fog-bank-three {
+  top: 63%; left: -30vw; height: 43vh; width: 160vw;
+  opacity: .72; filter: blur(46px);
+  animation: fog-bank-three 22s ease-in-out infinite alternate;
+}
+.fog-bank-four {
+  top: 22%; left: -50vw; height: 55vh; width: 190vw;
+  opacity: .48; filter: blur(54px);
+  animation: fog-bank-four 32s ease-in-out infinite alternate;
+}
+@keyframes fog-bank-one {
+  from { transform: translate3d(-22vw, 8vh, 0) rotate(-8deg) scale(.9); }
+  to { transform: translate3d(24vw, -4vh, 0) rotate(7deg) scale(1.12); }
+}
+@keyframes fog-bank-two {
+  from { transform: translate3d(25vw, -5vh, 0) rotate(5deg) scale(1.05); }
+  to { transform: translate3d(-18vw, 7vh, 0) rotate(-7deg) scale(.92); }
+}
+@keyframes fog-bank-three {
+  from { transform: translate3d(-18vw, 4vh, 0) rotate(4deg) scale(1); }
+  to { transform: translate3d(22vw, -7vh, 0) rotate(-5deg) scale(1.1); }
+}
+@keyframes fog-bank-four {
+  from { transform: translate3d(20vw, 3vh, 0) rotate(-5deg) scale(1.08); }
+  to { transform: translate3d(-24vw, -4vh, 0) rotate(6deg) scale(.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fog-bank { animation: none; }
+}
