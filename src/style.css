@@ -460,3 +460,97 @@ footer, .scroll-cue { color: #b0c4bc; }
 @media (prefers-reduced-motion: reduce) {
   .fog-bank { animation: none; }
 }
+
+
+/* Hogwarts-inspired display typography and aurora palette */
+@import url("https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@400;500;600;700&family=IM+Fell+English:ital@0;1&display=swap");
+:root {
+  --wizard-gold: #e9c66b;
+  --wizard-gold-light: #fff0ad;
+  --wizard-ice: #c9e0e6;
+  --wizard-mist: #9eb9c4;
+}
+body {
+  background:
+    radial-gradient(ellipse at 72% 28%, rgba(28,111,133,.32), transparent 38%),
+    radial-gradient(ellipse at 24% 66%, rgba(32,83,111,.25), transparent 42%),
+    radial-gradient(ellipse at 52% 100%, rgba(58,107,127,.24), transparent 48%),
+    linear-gradient(145deg,#020813 0%,#07182a 46%,#06101d 100%);
+}
+.cloudscape {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cloudscape canvas { display:block; width:100%; height:100%; }
+.topbar, footer { position:relative; z-index:5; }
+.scene { z-index:4; }
+.sparkle-field { z-index:3; }
+.snow-layer { z-index:3; }
+.brand, .eyebrow, .sound-button, .text-button, .back-link, .hint-button {
+  font-family: "Cinzel", serif;
+}
+.brand { color:#d8e5e6; letter-spacing:.1em; text-transform:uppercase; }
+.brand span { color:var(--wizard-gold); }
+.sound-button {
+  color:#e4e7df;
+  background:rgba(4,15,27,.78);
+  border-color:rgba(216,190,112,.48);
+}
+.eyebrow { color:#d2c18e; letter-spacing:.2em; }
+.eyebrow span { background:rgba(222,196,121,.8); }
+.hero-copy h1, .finale h1, .section-title, .clue-card h2,
+.node-info strong, .letter-paper h2 {
+  font-family:"Pirata One","IM Fell English",serif;
+  font-weight:400;
+  letter-spacing:.025em;
+}
+.hero-copy h1, .finale h1 {
+  color:var(--wizard-gold-light);
+  background:linear-gradient(180deg,#fff4bd 0%,#e9c66b 36%,#a8792d 74%,#f3d98b 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(42,27,8,.7)) drop-shadow(0 0 18px rgba(232,192,93,.18));
+  text-shadow:none;
+  font-size:clamp(64px,7vw,100px);
+  line-height:.98;
+}
+.hero-copy h1 em, .finale h1 em {
+  color:var(--wizard-ice);
+  background:linear-gradient(180deg,#e8f5f5,#a9cbd2 55%,#638c9b);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.section-title {
+  color:#e4d49d;
+  text-shadow:0 2px 14px rgba(186,157,82,.18);
+}
+.section-title em { color:#a9d2d5; }
+.hero-copy>p, .finale>p, .section-intro, .node-info span,
+.clue-card>p, .memory-controls>p { color:#b7c9d0; }
+.primary-button {
+  color:#081321;
+  background:linear-gradient(120deg,#f0d98f,#a8c9c9);
+  border:1px solid rgba(255,239,186,.45);
+  font-family:"Cinzel",serif;
+}
+.castle-card {
+  background:linear-gradient(155deg,rgba(26,74,91,.9),rgba(8,24,42,.94) 68%,#050d19);
+  border-color:rgba(196,221,222,.42);
+}
+.float-star,.float-flower { color:#e6d18e; }
+.map-node,.clue-card,.voice-card {
+  background:rgba(5,18,31,.86);
+  border-color:rgba(150,190,198,.34);
+}
+.node-info strong { color:#e7d69e; }
+.node-info small,.clue-card>small { color:#a8cbd0; }
+.letter-paper { background:linear-gradient(145deg,#e8e4d4,#cbd8d6); }
+footer,.scroll-cue { color:#a8c4c9; }
+@media(max-width:760px) {
+  .hero-copy h1,.finale h1 { font-size:clamp(54px,13vw,76px); }
+}
