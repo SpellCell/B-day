@@ -76,10 +76,10 @@ function Cloudscape(){
         gl_FragColor=vec4(smoke,alpha);
       }`;
       const specs=[
-        {x:0,y:-3.7,w:23,h:5.3,z:0,opacity:.82,color:0x8299a8,speed:1},
-        {x:-3.5,y:-1.4,w:19,h:4.5,z:-2,opacity:.55,color:0x9aabb5,speed:-.7},
-        {x:4.8,y:-4.7,w:18,h:4.0,z:-3,opacity:.48,color:0x718a9b,speed:.55},
-        {x:0,y:1.0,w:20,h:3.7,z:-5,opacity:.28,color:0x8ba7b3,speed:-.4}
+        {x:0,y:-3.7,w:23,h:5.3,z:0,opacity:.30,color:0x8299a8,speed:1},
+        {x:-3.5,y:-1.4,w:19,h:4.5,z:-2,opacity:.20,color:0x9aabb5,speed:1},
+        {x:4.8,y:-4.7,w:18,h:4.0,z:-3,opacity:.17,color:0x718a9b,speed:1},
+        {x:0,y:1.0,w:20,h:3.7,z:-5,opacity:.12,color:0x8ba7b3,speed:1}
       ];
       specs.forEach((s,i)=>{
         const geometry=new THREE.PlaneGeometry(s.w,s.h,1,1);
@@ -105,7 +105,7 @@ function Cloudscape(){
         const t=clock.getElapsedTime();
         layers.forEach(({mesh,material,baseX,phase,speed})=>{
           material.uniforms.uTime.value=t*speed+phase;
-          mesh.position.x=baseX+Math.sin(t*.045*speed+phase)*.85;
+          mesh.position.x=baseX+Math.sin(t*.11*speed+phase)*2.2;
         });
         renderer.render(scene,camera);
         raf=requestAnimationFrame(animate);
