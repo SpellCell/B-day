@@ -20,29 +20,107 @@ const clues = [
 function Cloudscape(){
   const host = React.useRef(null);
   useEffect(()=>{
-    const root=host.current;if(!root)return;
-    let renderer,frame=0,raf=0;
+    const root=host.current;
+    if(!root)return;
+    let renderer,raf=0,resize;
+    const layers=[];
     try{
       renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
       renderer.setSize(window.innerWidth,window.innerHeight);
       renderer.setClearColor(0x000000,0);
-      renderer.domElement.setAttribute("aria-hidden","true");root.appendChild(renderer.domElement);
+      root.appendChild(renderer.domElement);
       const scene=new THREE.Scene();
-      const camera=new THREE.PerspectiveCamera(42,window.innerWidth/window.innerHeight,.1,100);camera.position.z=15;
-      const vertex=`varying vec3 vP; varying vec3 vN; varying vec2 vUv; uniform float uTime;\nvoid main(){vUv=uv; vec3 p=position; float wave=sin(p.x*2.4+uTime*.22)*.10+cos(p.y*3.1-uTime*.17)*.07; p+=normal*wave; vP=(modelMatrix*vec4(p,1.)).xyz; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
-      const fragment=`varying vec3 vP; varying vec3 vN; varying vec2 vUv; uniform float uTime; uniform vec3 uTint;\nfloat hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}\nvoid main(){vec3 q=vP*.72+vec3(uTime*.018,0.,uTime*.009);float n=noise(q)+.48*noise(q*2.1)+.22*noise(q*4.2);float edge=1.-smoothstep(.28,.92,length(vUv-.5)*1.65);float density=smoothstep(.72,1.34,n)*edge;float light=.55+.45*max(dot(normalize(vN),normalize(vec3(-.35,.8,.6))),0.);vec3 col=uTint*(.72+.42*light)+vec3(.12,.18,.22)*light;gl_FragColor=vec4(col,density*.48);}`;
-      const clouds=[];
-      const specs=[[-5.8,-2.7,-1.8,4.5,1.7,1.15],[0,-3.5,-3.1,5.8,2.0,1.2],[5.5,-2.4,-1.4,4.2,1.6,1.1],[-3.2,2.5,-4.2,4.7,1.45,1.0],[3.8,2.8,-3.8,5.0,1.6,1.1],[0,-5.3,-5.5,7.2,1.8,1.2]];
-      specs.forEach((s,i)=>{const geo=new THREE.SphereGeometry(1,40,28);const mat=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0},uTint:{value:new THREE.Color(i%3===0?0x9dbbc2:i%3===1?0x809da8:0xb6c6c5)}}});const mesh=new THREE.Mesh(geo,mat);mesh.position.set(s[0],s[1],s[2]);mesh.scale.set(s[3],s[4],s[5]);scene.add(mesh);clouds.push({mesh,mat,baseX:s[0],phase:i*.9,speed:.12+(i%3)*.035});});
-      const resize=()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);};window.addEventListener("resize",resize);
-      const animate=()=>{frame+=.008;clouds.forEach(({mesh,mat,baseX,phase,speed})=>{mat.uniforms.uTime.value=frame;mesh.position.x=baseX+Math.sin(frame*speed+phase)*1.1;mesh.position.y+=Math.sin(frame*.3+phase)*.0008;});renderer.render(scene,camera);raf=requestAnimationFrame(animate);};animate();
-      return()=>{cancelAnimationFrame(raf);window.removeEventListener("resize",resize);clouds.forEach(({mesh,mat})=>{mesh.geometry.dispose();mat.dispose();});renderer.dispose();renderer.domElement.remove();};
-    }catch(e){console.warn("3D cloud layer unavailable",e);}
+      const camera=new THREE.OrthographicCamera(-10,10,5.6,-5.6,.1,60);
+      camera.position.z=20;
+      const vertexShader=`varying vec2 vUv;
+      uniform float uTime;
+      void main(){
+        vUv=uv;
+        vec3 p=position;
+        p.z += sin(p.x*1.4+uTime*.18)*.08 + cos(p.y*2.1-uTime*.13)*.05;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+      }`;
+      const fragmentShader=`varying vec2 vUv;
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform vec3 uColor;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+      }
+      float fbm(vec2 p){
+        float v=0.0,a=.56;
+        mat2 m=mat2(1.62,1.18,-1.18,1.62);
+        for(int i=0;i<6;i++){v+=a*noise(p);p=m*p+vec2(13.7,7.3);a*=.53;}
+        return v;
+      }
+      void main(){
+        vec2 p=vUv;
+        vec2 q=p*vec2(3.8,2.15);
+        float drift=uTime*.035;
+        float warp=fbm(q*1.2+vec2(drift,-drift*.35));
+        vec2 warped=q+vec2(warp*1.7,warp*.8);
+        float billow=fbm(warped+vec2(drift*1.4,0.));
+        float detail=fbm(warped*2.8-vec2(drift*2.1,drift*.7));
+        float wisps=fbm(warped*4.7+vec2(-drift*2.8,drift));
+        float plume=billow*.68+detail*.23+wisps*.09;
+        float center=1.0-smoothstep(.12,.56,abs(p.y-.48));
+        float sideFade=smoothstep(0.0,.10,p.x)*(1.0-smoothstep(.90,1.0,p.x));
+        float density=smoothstep(.39,.69,plume)*center*sideFade;
+        float filament=smoothstep(.46,.73,detail+wisps*.34);
+        density*=.62+filament*.65;
+        float alpha=clamp(density*uOpacity,0.,.68);
+        vec3 smoke=uColor*(.62+detail*.55)+vec3(.16,.20,.23)*filament;
+        gl_FragColor=vec4(smoke,alpha);
+      }`;
+      const specs=[
+        {x:0,y:-3.7,w:23,h:5.3,z:0,opacity:.82,color:0x8299a8,speed:1},
+        {x:-3.5,y:-1.4,w:19,h:4.5,z:-2,opacity:.55,color:0x9aabb5,speed:-.7},
+        {x:4.8,y:-4.7,w:18,h:4.0,z:-3,opacity:.48,color:0x718a9b,speed:.55},
+        {x:0,y:1.0,w:20,h:3.7,z:-5,opacity:.28,color:0x8ba7b3,speed:-.4}
+      ];
+      specs.forEach((s,i)=>{
+        const geometry=new THREE.PlaneGeometry(s.w,s.h,1,1);
+        const material=new THREE.ShaderMaterial({
+          vertexShader,fragmentShader,transparent:true,depthWrite:false,
+          uniforms:{uTime:{value:0},uOpacity:{value:s.opacity},uColor:{value:new THREE.Color(s.color)}}
+        });
+        const mesh=new THREE.Mesh(geometry,material);
+        mesh.position.set(s.x,s.y,s.z);
+        scene.add(mesh);
+        layers.push({mesh,material,baseX:s.x,phase:i*1.7,speed:s.speed});
+      });
+      const fit=()=>{
+        const aspect=window.innerWidth/window.innerHeight;
+        const halfH=5.6;
+        camera.left=-halfH*aspect;camera.right=halfH*aspect;
+        camera.top=halfH;camera.bottom=-halfH;camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth,window.innerHeight);
+      };
+      resize=fit;window.addEventListener("resize",fit);fit();
+      const clock=new THREE.Clock();
+      const animate=()=>{
+        const t=clock.getElapsedTime();
+        layers.forEach(({mesh,material,baseX,phase,speed})=>{
+          material.uniforms.uTime.value=t*speed+phase;
+          mesh.position.x=baseX+Math.sin(t*.045*speed+phase)*.85;
+        });
+        renderer.render(scene,camera);
+        raf=requestAnimationFrame(animate);
+      };
+      animate();
+    }catch(error){console.warn("3D smoke layer unavailable",error);}
+    return()=>{
+      cancelAnimationFrame(raf);
+      if(resize)window.removeEventListener("resize",resize);
+      layers.forEach(({mesh,material})=>{mesh.geometry.dispose();material.dispose();});
+      if(renderer){renderer.dispose();renderer.domElement.remove();}
+    };
   },[]);
   return <div className="cloudscape" ref={host} aria-hidden="true"/>;
 }
-
 function App(){
   const [stage,setStage]=useState("welcome"),[musicOn,setMusicOn]=useState(false),[clueIndex,setClueIndex]=useState(0),[answer,setAnswer]=useState(""),[message,setMessage]=useState(""),[found,setFound]=useState([]),[photoIndex,setPhotoIndex]=useState(0),[showHint,setShowHint]=useState(false);
   const audio=useMemo(()=>new Audio(MEDIA.song),[]);
