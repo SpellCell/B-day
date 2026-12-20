@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AnimatePresence, motion } from "framer-motion";
+import * as THREE from "three";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Heart, Image as ImageIcon, KeyRound, Mic, Sparkles, Star, Volume2, VolumeX, Video } from "lucide-react";
 import "./style.css";
 
@@ -16,6 +17,32 @@ const clues = [
   {icon:"⭐",title:"A star for Ritu",question:"What shines brightest even on a cloudy day?",answers:["you","ritu","smile","your smile"],hint:"One word. Look in the mirror.",reward:"The world is brighter with you in it. Always."}
 ];
 
+function Cloudscape(){
+  const host = React.useRef(null);
+  useEffect(()=>{
+    const root=host.current;if(!root)return;
+    let renderer,frame=0,raf=0;
+    try{
+      renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+      renderer.setSize(window.innerWidth,window.innerHeight);
+      renderer.setClearColor(0x000000,0);
+      renderer.domElement.setAttribute("aria-hidden","true");root.appendChild(renderer.domElement);
+      const scene=new THREE.Scene();
+      const camera=new THREE.PerspectiveCamera(42,window.innerWidth/window.innerHeight,.1,100);camera.position.z=15;
+      const vertex=`varying vec3 vP; varying vec3 vN; varying vec2 vUv; uniform float uTime;\nvoid main(){vUv=uv; vec3 p=position; float wave=sin(p.x*2.4+uTime*.22)*.10+cos(p.y*3.1-uTime*.17)*.07; p+=normal*wave; vP=(modelMatrix*vec4(p,1.)).xyz; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`;
+      const fragment=`varying vec3 vP; varying vec3 vN; varying vec2 vUv; uniform float uTime; uniform vec3 uTint;\nfloat hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}\nvoid main(){vec3 q=vP*.72+vec3(uTime*.018,0.,uTime*.009);float n=noise(q)+.48*noise(q*2.1)+.22*noise(q*4.2);float edge=1.-smoothstep(.28,.92,length(vUv-.5)*1.65);float density=smoothstep(.72,1.34,n)*edge;float light=.55+.45*max(dot(normalize(vN),normalize(vec3(-.35,.8,.6))),0.);vec3 col=uTint*(.72+.42*light)+vec3(.12,.18,.22)*light;gl_FragColor=vec4(col,density*.48);}`;
+      const clouds=[];
+      const specs=[[-5.8,-2.7,-1.8,4.5,1.7,1.15],[0,-3.5,-3.1,5.8,2.0,1.2],[5.5,-2.4,-1.4,4.2,1.6,1.1],[-3.2,2.5,-4.2,4.7,1.45,1.0],[3.8,2.8,-3.8,5.0,1.6,1.1],[0,-5.3,-5.5,7.2,1.8,1.2]];
+      specs.forEach((s,i)=>{const geo=new THREE.SphereGeometry(1,40,28);const mat=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0},uTint:{value:new THREE.Color(i%3===0?0x9dbbc2:i%3===1?0x809da8:0xb6c6c5)}}});const mesh=new THREE.Mesh(geo,mat);mesh.position.set(s[0],s[1],s[2]);mesh.scale.set(s[3],s[4],s[5]);scene.add(mesh);clouds.push({mesh,mat,baseX:s[0],phase:i*.9,speed:.12+(i%3)*.035});});
+      const resize=()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);};window.addEventListener("resize",resize);
+      const animate=()=>{frame+=.008;clouds.forEach(({mesh,mat,baseX,phase,speed})=>{mat.uniforms.uTime.value=frame;mesh.position.x=baseX+Math.sin(frame*speed+phase)*1.1;mesh.position.y+=Math.sin(frame*.3+phase)*.0008;});renderer.render(scene,camera);raf=requestAnimationFrame(animate);};animate();
+      return()=>{cancelAnimationFrame(raf);window.removeEventListener("resize",resize);clouds.forEach(({mesh,mat})=>{mesh.geometry.dispose();mat.dispose();});renderer.dispose();renderer.domElement.remove();};
+    }catch(e){console.warn("3D cloud layer unavailable",e);}
+  },[]);
+  return <div className="cloudscape" ref={host} aria-hidden="true"/>;
+}
+
 function App(){
   const [stage,setStage]=useState("welcome"),[musicOn,setMusicOn]=useState(false),[clueIndex,setClueIndex]=useState(0),[answer,setAnswer]=useState(""),[message,setMessage]=useState(""),[found,setFound]=useState([]),[photoIndex,setPhotoIndex]=useState(0),[showHint,setShowHint]=useState(false);
   const audio=useMemo(()=>new Audio(MEDIA.song),[]);
@@ -24,7 +51,7 @@ function App(){
   const go=(s)=>{setMessage("");setStage(s);window.scrollTo({top:0,behavior:"smooth"})};
   const submit=(e)=>{e.preventDefault();if(clues[clueIndex].answers.includes(answer.trim().toLowerCase())){setFound(v=>v.includes(clueIndex)?v:[...v,clueIndex]);setMessage("That's it! A little treasure is yours. ✨")}else setMessage("Not quite, fairy explorer. Try once more! 💗")};
   const nextClue=()=>{if(clueIndex<clues.length-1){setClueIndex(v=>v+1);setAnswer("");setMessage("");setShowHint(false)}else go("memories")};
-  return <div className="app-shell"><div className="ambient ambient-one"/><div className="ambient ambient-two"/><div className="fog-layer" aria-hidden="true"><span className="fog-bank fog-bank-one"/><span className="fog-bank fog-bank-two"/><span className="fog-bank fog-bank-three"/><span className="fog-bank fog-bank-four"/></div><div className="snow-layer" aria-hidden="true">{Array.from({length:90},(_,i)=><span key={i} style={{"--left":`${(i*37)%100}%`,"--delay":`${(i%17)*-1.3}s`,"--duration":`${9+(i%9)}s`,"--size":`${2+(i%4)}px`,"--drift":`${(i%2?1:-1)*(15+(i%6)*9)}px`}}/>)}</div><div className="sparkle-field">{Array.from({length:24},(_,i)=><span key={i} style={{"--i":i}}>{i%3===0?"✦":i%3===1?"·":"✧"}</span>)}</div>
+  return <div className="app-shell"><div className="ambient ambient-one"/><div className="ambient ambient-two"/><Cloudscape/><div className="snow-layer" aria-hidden="true">{Array.from({length:90},(_,i)=><span key={i} style={{"--left":`${(i*37)%100}%`,"--delay":`${(i%17)*-1.3}s`,"--duration":`${9+(i%9)}s`,"--size":`${2+(i%4)}px`,"--drift":`${(i%2?1:-1)*(15+(i%6)*9)}px`}}/>)}</div><div className="sparkle-field">{Array.from({length:24},(_,i)=><span key={i} style={{"--i":i}}>{i%3===0?"✦":i%3===1?"·":"✧"}</span>)}</div>
     <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();go("welcome")}}><span>✿</span> a little world for Ritu</a><button className="sound-button" onClick={toggleMusic}>{musicOn?<Volume2 size={16}/>:<VolumeX size={16}/>} {musicOn?"Music on":"Play music"}</button></header>
     <main><AnimatePresence mode="wait">
       {stage==="welcome"&&<Welcome key="welcome" start={()=>go("map")} music={toggleMusic}/>}
